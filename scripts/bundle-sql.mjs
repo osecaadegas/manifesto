@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const migrationsDir = join(root, 'supabase', 'migrations');
 const localDir = join(root, 'supabase', 'local');
+const seedDir = join(root, 'supabase', 'seed');
 const outDir = join(root, 'packages', 'domain', 'src', 'sql');
 const outFile = join(outDir, 'generated.ts');
 
@@ -27,6 +28,7 @@ const readSqlDir = (dir) =>
 
 const migrations = readSqlDir(migrationsDir);
 const localOnly = readSqlDir(localDir);
+const seed = readSqlDir(seedDir);
 
 if (migrations.length === 0) {
   console.error('bundle-sql: no migrations found in %s', migrationsDir);
@@ -59,11 +61,12 @@ writeFileSync(
       localOnly,
       'LOCAL_ONLY_SQL',
       'Local/test shims that emulate Supabase-managed schemas. Never applied to Supabase.',
-    ),
+    ) +
+    serialise(seed, 'SEED_SQL', 'Idempotent demo seed (Cliente Zero).'),
   'utf8',
 );
 
 const bytes = migrations.reduce((n, m) => n + m.sql.length, 0);
 console.log(
-  `bundle-sql: ${migrations.length} migrations (${(bytes / 1024).toFixed(1)} kB) + ${localOnly.length} local shim(s) -> ${outFile.replace(root + '/', '')}`,
+  `bundle-sql: ${migrations.length} migrations (${(bytes / 1024).toFixed(1)} kB) + ${localOnly.length} local shim(s) + ${seed.length} seed file(s) -> ${outFile.replace(root + '/', '')}`,
 );

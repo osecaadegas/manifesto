@@ -7,7 +7,7 @@
  */
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
-import { LOCAL_ONLY_SQL, MIGRATIONS } from '../sql/index.js';
+import { LOCAL_ONLY_SQL, MIGRATIONS, SEED_SQL } from '../sql/index.js';
 
 export interface TestDatabase {
   /** Run SQL as the table owner, bypassing RLS. Use for setup/teardown. */
@@ -33,8 +33,8 @@ export interface CreateTestDatabaseOptions {
 export async function createTestDatabase(options: CreateTestDatabaseOptions = {}): Promise<TestDatabase> {
   const db = await PGlite.create({ extensions: { pgcrypto } });
 
-  for (const file of [...LOCAL_ONLY_SQL, ...MIGRATIONS]) {
-    if (!options.seed && file.name.includes('seed')) continue;
+  const files = options.seed ? [...LOCAL_ONLY_SQL, ...MIGRATIONS, ...SEED_SQL] : [...LOCAL_ONLY_SQL, ...MIGRATIONS];
+  for (const file of files) {
     try {
       await db.exec(file.sql);
     } catch (error) {
