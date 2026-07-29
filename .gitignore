@@ -36,3 +36,7 @@ supabase/.env
 # Scratch files
 dbg.mjs
 *.local.log
+
+# TypeScript build info / package build output
+packages/*/dist/
+*.tsbuildinfo

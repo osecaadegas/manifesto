@@ -203,6 +203,9 @@ as $$
     ('in_progress', 'submitted'), ('in_progress', 'blocked'), ('in_progress', 'cancelled'),
     ('blocked', 'in_progress'), ('blocked', 'accepted'), ('blocked', 'cancelled'),
     ('submitted', 'under_review'), ('submitted', 'correction_requested'),
+    -- A conflict can be detected before a reviewer opens the case, so a
+    -- submitted task must be able to enter Non-Decision directly.
+    ('submitted', 'non_decision'), ('submitted', 'disputed'),
     ('under_review', 'validated'), ('under_review', 'rejected'),
     ('under_review', 'correction_requested'), ('under_review', 'non_decision'),
     ('under_review', 'disputed'),
@@ -371,7 +374,10 @@ create policy tasks_select on public.tasks
   for select to authenticated
   using (
     app.is_member(organisation_id)
-    and (status <> 'draft' or app.has_role(organisation_id, array['org_owner', 'manager']::app.membership_role[]))
+    -- Drafts are internal planning: only reviewers see them. Auditors are
+    -- included so an independent review can cover work at any stage.
+    and (status <> 'draft'
+         or app.has_role(organisation_id, array['org_owner', 'manager', 'auditor']::app.membership_role[]))
     and app.can_view_task(id, organisation_id, team_id)
   );
 

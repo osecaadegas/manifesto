@@ -16,7 +16,7 @@ export const TASK_TRANSITIONS: Readonly<Record<TaskStatus, readonly TaskStatus[]
   accepted: ['in_progress', 'blocked', 'cancelled'],
   in_progress: ['submitted', 'blocked', 'cancelled'],
   blocked: ['in_progress', 'accepted', 'cancelled'],
-  submitted: ['under_review', 'correction_requested'],
+  submitted: ['under_review', 'correction_requested', 'non_decision', 'disputed'],
   under_review: ['validated', 'rejected', 'correction_requested', 'non_decision', 'disputed'],
   correction_requested: ['in_progress', 'submitted', 'cancelled'],
   rejected: ['disputed', 'archived', 'in_progress'],

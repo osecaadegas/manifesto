@@ -66,8 +66,9 @@ export default function Skills(): ReactNode {
     onError: (error) => toast.error(t('common.error'), toAppError(error).userMessage),
   });
 
-  const catalogue = catalogueQuery.data ?? [];
-  const mine = mineQuery.data ?? [];
+  // Memoised so the derived values below keep a stable identity between renders.
+  const catalogue = useMemo(() => catalogueQuery.data ?? [], [catalogueQuery.data]);
+  const mine = useMemo(() => mineQuery.data ?? [], [mineQuery.data]);
   const byId = useMemo(() => new Map(catalogue.map((skill) => [skill.id, skill])), [catalogue]);
 
   const filtered = useMemo(() => {
