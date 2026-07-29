@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,6 +33,46 @@ export default function SignIn(): ReactNode {
     } catch (error) {
       const appError = toAppError(error);
       toast.error(t('common.error'), appError.userMessage);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /** Both alternate flows need a valid email first, so validate before calling. */
+  const requireEmail = async (): Promise<string | null> => {
+    const valid = await form.trigger('email');
+    if (!valid) return null;
+    return form.getValues('email');
+  };
+
+  const sendMagicLink = async (): Promise<void> => {
+    const email = await requireEmail();
+    if (!email) return;
+    setSubmitting(true);
+    try {
+      const result = await backend.signInWithMagicLink(email);
+      if (result.sent) {
+        toast.success(t('auth.magicLink'), t('auth.magicLinkSent'));
+      } else {
+        // Demo mode has no mail server; say so plainly rather than pretend.
+        toast.warning(t('auth.magicLink'), t('auth.demoSubtitle'));
+      }
+    } catch (error) {
+      toast.error(t('common.error'), toAppError(error).userMessage);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resetPassword = async (): Promise<void> => {
+    const email = await requireEmail();
+    if (!email) return;
+    setSubmitting(true);
+    try {
+      await backend.requestPasswordReset(email);
+      toast.success(t('auth.forgotPassword'), t('auth.magicLinkSent'));
+    } catch (error) {
+      toast.error(t('common.error'), toAppError(error).userMessage);
     } finally {
       setSubmitting(false);
     }
@@ -136,6 +176,27 @@ export default function SignIn(): ReactNode {
             <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting} size="lg">
               {t('auth.signIn')}
             </Button>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={() => void sendMagicLink()}
+              >
+                {t('auth.magicLink')}
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={() => void resetPassword()}
+              >
+                {t('auth.forgotPassword')}
+              </Button>
+            </div>
           </form>
 
           <p className="mt-6 text-center text-sm text-muted">
@@ -167,11 +228,18 @@ function DemoAccounts({
     Array<{ email: string; displayName: string; role: string; description: string }>
   >([]);
 
-  useState(() => {
-    if (isDemoBackend(backend)) {
-      void backend.listDemoAccounts().then(setAccounts);
-    }
-  });
+  // Side effects belong in useEffect: a useState initialiser runs during
+  // render and would fire twice under StrictMode.
+  useEffect(() => {
+    if (!isDemoBackend(backend)) return;
+    let cancelled = false;
+    void backend.listDemoAccounts().then((list) => {
+      if (!cancelled) setAccounts(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [backend]);
 
   if (accounts.length === 0) return null;
 
