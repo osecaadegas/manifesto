@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+apps/web/dev-dist/
+
+# Environment - never commit real credentials
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.swp
+
+# Test / tooling caches
+coverage/
+.vitest/
+.eslintcache
+
+# Supabase local state
+supabase/.branches
+supabase/.temp
+supabase/.env
+
+# Scratch files
+dbg.mjs
+*.local.log
+
+# TypeScript build info / package build output
+packages/*/dist/
+*.tsbuildinfo
