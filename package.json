@@ -1,0 +1,36 @@
+{
+  "name": "manifesto-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MANIFESTO PLATFORM (Cliente Zero) - evidence-based professional identity SaaS",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "sql:bundle": "node scripts/bundle-sql.mjs",
+    "dev": "npm run sql:bundle && npm run dev --workspace=@manifesto/web",
+    "build": "npm run sql:bundle && npm run build --workspace=@manifesto/web",
+    "preview": "npm run preview --workspace=@manifesto/web",
+    "typecheck": "npm run sql:bundle && tsc -b --pretty",
+    "lint": "eslint .",
+    "test": "npm run sql:bundle && vitest run",
+    "test:watch": "vitest",
+    "verify": "npm run sql:bundle && npm run typecheck && npm run lint && npm run test"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16",
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^22.10.2",
+    "eslint": "^9.39.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.14.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.65.0",
+    "vitest": "^3.2.7"
+  }
+}
