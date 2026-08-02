@@ -6,13 +6,18 @@ export async function POST(req: Request) {
     const parsed = createWorkOrderSchema.safeParse(await req.json());
     if (!parsed.success) {
       return Response.json(
-        { error: "Verifique os dados introduzidos.", fields: parsed.error.flatten().fieldErrors },
+        {
+          error: "Verifique os dados introduzidos.",
+          fields: parsed.error.flatten().fieldErrors,
+        },
         { status: 400 },
       );
     }
 
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       return Response.json({ error: "Sessão inválida." }, { status: 401 });
     }
@@ -28,7 +33,10 @@ export async function POST(req: Request) {
 
     if (membershipError) throw membershipError;
     if (!membership) {
-      return Response.json({ error: "Apenas um gestor pode criar ordens de trabalho." }, { status: 403 });
+      return Response.json(
+        { error: "Apenas um gestor pode criar ordens de trabalho." },
+        { status: 403 },
+      );
     }
 
     const { data: workOrder, error } = await supabase
@@ -48,7 +56,13 @@ export async function POST(req: Request) {
     if (error) throw error;
     return Response.json(workOrder, { status: 201 });
   } catch (error: unknown) {
-    console.error("Falha ao criar ordem de trabalho", error instanceof Error ? error.message : "erro desconhecido");
-    return Response.json({ error: "Não foi possível criar a ordem de trabalho." }, { status: 500 });
+    console.error(
+      "Falha ao criar ordem de trabalho",
+      error instanceof Error ? error.message : "erro desconhecido",
+    );
+    return Response.json(
+      { error: "Não foi possível criar a ordem de trabalho." },
+      { status: 500 },
+    );
   }
 }

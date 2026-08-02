@@ -9,7 +9,10 @@ const membershipSchema = z.object({
 
 export async function getRequestContext() {
   const supabase = await createClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
   if (userError || !user) return null;
 
   const { data, error } = await supabase
