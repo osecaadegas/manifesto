@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   EVIDENCE_MIME_TYPES,
   evidenceMetadataSchema,
@@ -40,6 +40,10 @@ export async function POST(
       );
     }
 
+    const sha256 = createHash("sha256")
+      .update(Buffer.from(await file.arrayBuffer()))
+      .digest("hex");
+
     const metadata = evidenceMetadataSchema.safeParse({
       deviceCapturedAt: formData.get("deviceCapturedAt") || null,
       locationStatus: formData.get("locationStatus"),
@@ -80,6 +84,7 @@ export async function POST(
         original_name: file.name,
         mime_type: file.type,
         size_bytes: file.size,
+        sha256,
         device_captured_at: metadata.data.deviceCapturedAt,
         latitude: metadata.data.latitude,
         longitude: metadata.data.longitude,

@@ -1,14 +1,13 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const migration = readFileSync(
-  join(
-    process.cwd(),
-    "supabase/migrations/20260802043159_operational_evidence_core.sql",
-  ),
-  "utf8",
-);
+const migrationsDirectory = join(process.cwd(), "supabase/migrations");
+const migration = readdirSync(migrationsDirectory)
+  .filter((fileName) => fileName.endsWith(".sql"))
+  .sort()
+  .map((fileName) => readFileSync(join(migrationsDirectory, fileName), "utf8"))
+  .join("\n");
 
 describe("guardas críticas da migration", () => {
   it("ativa RLS em todas as tabelas operacionais", () => {
@@ -82,6 +81,15 @@ describe("guardas críticas da migration", () => {
   it("mantém o histórico imutável", () => {
     expect(migration).toContain(
       "create trigger audit_logs_immutable before update or delete on public.audit_logs",
+    );
+  });
+
+  it("guarda o hash e impede provas ativas duplicadas na mesma tarefa", () => {
+    expect(migration).toContain("add column sha256 text");
+    expect(migration).toContain("add column version integer not null default 1");
+    expect(migration).toContain("add column active boolean not null default true");
+    expect(migration).toMatch(
+      /create unique index evidences_active_content_idx\s+on public\.evidences\(task_id, sha256\)\s+where active and sha256 is not null/,
     );
   });
 });
