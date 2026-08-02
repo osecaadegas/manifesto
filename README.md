@@ -39,7 +39,7 @@ Nunca exponha `SUPABASE_SERVICE_ROLE_KEY` no browser nem use o prefixo `NEXT_PUB
 
 A migration em `supabase/migrations` cria empresas, perfis, membros, ordens, tarefas, atribuições, bloqueios, provas, validações, histórico imutável, índices, triggers, RLS e o bucket privado `evidencias`.
 
-Depois do primeiro login, abra `/setup` para criar a empresa inicial. O primeiro utilizador fica como gestor. O gestor convida os restantes utilizadores em `/users`; o convite permite definir a palavra-passe sem a guardar no código.
+Na página de entrada, uma empresa escolhe **Sou uma empresa** e preenche o registo do gestor e da organização. Depois de confirmar o email, a aplicação cria a empresa e associa o primeiro utilizador como gestor. Um trabalhador escolhe **Sou trabalhador**, mas só pode ativar uma conta previamente convidada por um gestor em `/users`; o convite permite definir a palavra-passe sem a guardar no código.
 
 ### Dados de demonstração
 

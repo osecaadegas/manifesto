@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       );
 
     const admin = createAdminClient();
-    const redirectTo = new URL("/reset-password", request.url).toString();
+    const redirectTo = new URL("/register/worker", request.url).toString();
     const { data, error: inviteError } =
       await admin.auth.admin.inviteUserByEmail(parsed.data.email, {
         redirectTo,
