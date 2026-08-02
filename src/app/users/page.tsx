@@ -1,0 +1,12 @@
+import { AppNav } from "@/components/app-nav";
+import { InviteUserForm } from "@/features/users/InviteUserForm";
+import { getRequestContext } from "@/services/request-context";
+
+export const dynamic = "force-dynamic";
+
+export default async function UsersPage() {
+  const context = await getRequestContext(); if (!context) return null;
+  if (context.membership.role !== "gestor") return <><AppNav /><main className="p-6 md:ml-56"><h1 className="text-2xl font-bold">Utilizadores</h1><p className="mt-2 text-slate-600">Esta área está disponível apenas para gestores.</p></main></>;
+  const { data: members } = await context.supabase.from("company_members").select("id, role, active, profiles(name, email)").eq("company_id", context.membership.company_id).order("created_at");
+  return <><AppNav /><main className="min-h-screen p-4 pb-24 md:ml-56 md:p-8"><div className="mx-auto grid max-w-4xl gap-6 lg:grid-cols-[1fr_22rem]"><section><h1 className="mb-5 text-2xl font-bold">Utilizadores</h1><div className="space-y-2">{members?.map((member) => { const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles; return <div key={member.id} className="rounded-md border bg-white p-4"><div className="flex justify-between gap-3"><strong>{profile?.name}</strong><span className="text-xs font-semibold uppercase">{member.role}</span></div><p className="text-sm text-slate-600">{profile?.email}</p><p className="mt-1 text-xs">{member.active ? "Ativo" : "Inativo"}</p></div>; })}</div></section><InviteUserForm /></div></main></>;
+}

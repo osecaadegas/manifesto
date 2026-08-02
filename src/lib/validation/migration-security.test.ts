@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const migration = readFileSync(join(process.cwd(), "supabase/migrations/20260802043159_operational_evidence_core.sql"), "utf8");
+
+describe("guardas críticas da migration", () => {
+  it("ativa RLS em todas as tabelas operacionais", () => {
+    for (const table of ["companies", "profiles", "company_members", "work_orders", "tasks", "task_assignments", "task_blocks", "evidences", "work_order_photos", "validations", "audit_logs"]) {
+      expect(migration).toContain(`alter table public.${table} enable row level security`);
+    }
+  });
+
+  it("limita tarefas de trabalhadores às respetivas atribuições", () => {
+    expect(migration).toMatch(/create policy tasks_select[\s\S]*private\.is_assigned\(id, company_id\)/);
+    expect(migration).toMatch(/task_assignments[\s\S]*foreign key \(member_id, company_id\)/);
+  });
+
+  it("isola relações operacionais pela empresa", () => {
+    expect(migration).toContain("foreign key (work_order_id, company_id) references public.work_orders(id, company_id)");
+    expect(migration).toContain("foreign key (task_id, company_id, work_order_id) references public.tasks(id, company_id, work_order_id)");
+  });
+
+  it("impede trabalhadores de validar e de aprovar a própria tarefa", () => {
+    expect(migration).toContain("private.current_role(new.company_id) <> 'gestor'");
+    expect(migration).toContain("if assigned_member = new.manager_member_id then raise exception 'Não pode aprovar a própria tarefa'");
+  });
+
+  it("exige fotografia antes da conclusão", () => {
+    expect(migration).toContain("if not has_evidence then raise exception 'É necessária pelo menos uma fotografia de prova'");
+  });
+
+  it("exige fundamentação ao rejeitar", () => {
+    expect(migration).toContain("check (decision <> 'rejeitada' or nullif(trim(note), '') is not null)");
+  });
+
+  it("permite retomar uma tarefa rejeitada sem permitir aprovação direta", () => {
+    expect(migration).toContain("old.status = 'rejeitada' and new.status = 'em_execucao'");
+    expect(migration).not.toContain("old.status = 'planeada' and new.status = 'aprovada'");
+  });
+
+  it("mantém o histórico imutável", () => {
+    expect(migration).toContain("create trigger audit_logs_immutable before update or delete on public.audit_logs");
+  });
+});
