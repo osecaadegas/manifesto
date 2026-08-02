@@ -47,10 +47,25 @@ export function WorkerRegistrationForm() {
 
   const activate = async (data: PasswordForm) => {
     setMessage(null);
+    const invitationToken = new URLSearchParams(window.location.search).get("invitation");
     const supabase = createBrowserSupabaseClient();
     const { error } = await supabase.auth.updateUser({ password: data.password });
     if (error) {
       setMessage(error.message);
+      return;
+    }
+    if (!invitationToken) {
+      setMessage("A ligação de convite está incompleta. Peça um novo convite à empresa.");
+      return;
+    }
+    const response = await fetch("/api/invitations/accept", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: invitationToken }),
+    });
+    if (!response.ok) {
+      const result = (await response.json()) as { error?: string };
+      setMessage(result.error ?? "Não foi possível ativar o convite.");
       return;
     }
     window.location.assign("/");
@@ -63,13 +78,23 @@ export function WorkerRegistrationForm() {
           Convite reconhecido. Defina a sua palavra-passe para ativar o acesso.
         </p>
         <label className="block text-sm font-semibold">
-          Palavra-passe
-          <input {...passwordForm.register("password")} type="password" autoComplete="new-password" className="mt-1 min-h-12 w-full rounded-md border px-3" />
+          <span>Palavra-passe</span>
+          <input
+            {...passwordForm.register("password")}
+            type="password"
+            autoComplete="new-password"
+            className="mt-1 min-h-12 w-full rounded-md border px-3"
+          />
           {passwordForm.formState.errors.password && <span className="mt-1 block text-xs font-normal text-red-700">{passwordForm.formState.errors.password.message}</span>}
         </label>
         <label className="block text-sm font-semibold">
-          Confirmar palavra-passe
-          <input {...passwordForm.register("confirmation")} type="password" autoComplete="new-password" className="mt-1 min-h-12 w-full rounded-md border px-3" />
+          <span>Confirmar palavra-passe</span>
+          <input
+            {...passwordForm.register("confirmation")}
+            type="password"
+            autoComplete="new-password"
+            className="mt-1 min-h-12 w-full rounded-md border px-3"
+          />
           {passwordForm.formState.errors.confirmation && <span className="mt-1 block text-xs font-normal text-red-700">{passwordForm.formState.errors.confirmation.message}</span>}
         </label>
         {message && <p className="text-sm text-red-700">{message}</p>}
@@ -86,8 +111,13 @@ export function WorkerRegistrationForm() {
         A empresa tem de o convidar primeiro. Use abaixo o mesmo email que recebeu o convite.
       </p>
       <label className="block text-sm font-semibold">
-        Email do convite
-        <input {...emailForm.register("email")} type="email" autoComplete="email" className="mt-1 min-h-12 w-full rounded-md border px-3" />
+        <span>Email do convite</span>
+        <input
+          {...emailForm.register("email")}
+          type="email"
+          autoComplete="email"
+          className="mt-1 min-h-12 w-full rounded-md border px-3"
+        />
         {emailForm.formState.errors.email && <span className="mt-1 block text-xs font-normal text-red-700">{emailForm.formState.errors.email.message}</span>}
       </label>
       {message && <p className="text-sm text-slate-700">{message}</p>}

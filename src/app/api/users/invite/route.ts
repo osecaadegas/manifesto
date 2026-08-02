@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inviteUserSchema } from "@/lib/validation/users";
 import { getRequestContext } from "@/services/request-context";
@@ -16,32 +17,33 @@ export async function POST(request: Request) {
         { status: 400 },
       );
 
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const { data: invitationId, error: invitationError } =
+      await context.supabase.rpc("create_invitation", {
+        target_email: parsed.data.email,
+        target_name: parsed.data.name,
+        target_role: parsed.data.role,
+        target_token_hash: tokenHash,
+      });
+    if (invitationError || !invitationId)
+      throw invitationError ?? new Error("Convite inválido.");
+
     const admin = createAdminClient();
-    const redirectTo = new URL("/register/worker", request.url).toString();
+    const redirectUrl = new URL("/register/worker", request.url);
+    redirectUrl.searchParams.set("invitation", token);
     const { data, error: inviteError } =
       await admin.auth.admin.inviteUserByEmail(parsed.data.email, {
-        redirectTo,
+        redirectTo: redirectUrl.toString(),
         data: { name: parsed.data.name },
       });
-    if (inviteError || !data.user)
+    if (inviteError || !data.user) {
+      await context.supabase.rpc("cancel_invitation", {
+        target_invitation: invitationId,
+      });
       throw inviteError ?? new Error("Convite inválido.");
-    const { error: profileError } = await admin
-      .from("profiles")
-      .upsert({
-        id: data.user.id,
-        name: parsed.data.name,
-        email: parsed.data.email,
-      });
-    if (profileError) throw profileError;
-    const { error: memberError } = await admin
-      .from("company_members")
-      .insert({
-        company_id: context.membership.company_id,
-        profile_id: data.user.id,
-        role: parsed.data.role,
-      });
-    if (memberError) throw memberError;
-    return Response.json({ id: data.user.id }, { status: 201 });
+    }
+    return Response.json({ id: invitationId }, { status: 201 });
   } catch (error: unknown) {
     console.error(
       "Falha ao convidar utilizador",

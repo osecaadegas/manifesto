@@ -23,6 +23,7 @@ describe("guardas críticas da migration", () => {
       "work_order_photos",
       "validations",
       "audit_logs",
+      "invitations",
     ]) {
       expect(migration).toContain(
         `alter table public.${table} enable row level security`,
@@ -91,5 +92,14 @@ describe("guardas críticas da migration", () => {
     expect(migration).toMatch(
       /create unique index evidences_active_content_idx\s+on public\.evidences\(task_id, sha256\)\s+where active and sha256 is not null/,
     );
+  });
+
+  it("aceita convites de utilização única sem guardar o token original", () => {
+    expect(migration).toContain("token_hash text not null unique");
+    expect(migration).toContain("for update;");
+    expect(migration).toContain("user_email <> lower(invitation.email)");
+    expect(migration).toContain("invitation.expires_at <= now()");
+    expect(migration).toContain("status = 'aceite'");
+    expect(migration).not.toMatch(/public\.invitations[\s\S]*\btoken text\b/);
   });
 });
